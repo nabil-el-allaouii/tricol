@@ -1,7 +1,9 @@
 package org.tricol.model;
 
 import jakarta.persistence.*;
-
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "suppliers")
@@ -11,14 +13,25 @@ public class Supplier {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull
+    @Size(min = 2, max = 100)
     @Column(nullable = false)
     private String companyName;
+    
     private String address;
     private String contactPerson;
+    
+    @NotNull
+    @Email
+    @Column(nullable = false)
     private String email;
+    
     private String phone;
     private String city;
-    @Column(unique = true, nullable = true)
+    
+    @NotNull
+    @Size(min = 15, max = 15)
+    @Column(unique = true, nullable = false)
     private String ice;
 
     // Getters and setters

@@ -1,87 +1,63 @@
 package org.tricol.controller;
 
-import com.google.gson.Gson;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import org.tricol.model.Supplier;
 import org.tricol.service.SupplierService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.AbstractController;
 
-import java.io.BufferedReader;
 import java.util.List;
+import java.util.Optional;
 
-public class SupplierController extends AbstractController {
+@RestController
+@RequestMapping("/api/v1/suppliers")
+public class SupplierController {
 
-    private SupplierService supplierService;
-    private final Gson gson = new Gson();
-
-
-    public SupplierController(){}
+    private final SupplierService supplierService;
 
     public SupplierController(SupplierService supplierService){
         this.supplierService = supplierService;
     }
 
-    @Override
-    protected ModelAndView handleRequestInternal(HttpServletRequest request, HttpServletResponse response)
-            throws Exception {
-
-        response.setContentType("application/json");
-        String method = request.getMethod();
-        String path = request.getPathInfo();
-
-        if ("GET".equalsIgnoreCase(method) && (path == null || "/v1/suppliers".equals(path))) {
-            List<Supplier> suppliers = supplierService.findAll();
-            if (suppliers == null || suppliers.isEmpty()) {
-                response.getWriter().write("{\"error\":\"Suppliers list is empty\"}");
-            } else {
-                response.getWriter().write(gson.toJson(suppliers));
-            }
-
-        } else if ("GET".equalsIgnoreCase(method) && path.matches("/v1/suppliers/\\d+")) {
-            Long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
-            Supplier supplier = supplierService.findById(id);
-            if (supplier == null) {
-                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                response.getWriter().write("{\"error\":\"Supplier not found\"}");
-            } else {
-                response.getWriter().write(gson.toJson(supplier));
-            }
-
-        } else if ("POST".equalsIgnoreCase(method)) {
-            Supplier s = gson.fromJson(readBody(request), Supplier.class);
-            supplierService.save(s);
-            response.setStatus(HttpServletResponse.SC_CREATED);
-
-        } else if ("PUT".equalsIgnoreCase(method)) {
-            Long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
-            Supplier s = gson.fromJson(readBody(request), Supplier.class);
-            supplierService.update(id, s);
-            response.setStatus(HttpServletResponse.SC_OK);
-
-        } else if ("DELETE".equalsIgnoreCase(method)) {
-            Long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
-            supplierService.delete(id);
-            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
-
-        } else {
-            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            response.getWriter().write("{\"error\":\"Endpoint not found\"}");
+    @GetMapping
+    public List<Supplier> getAllSuppliers(@RequestParam(value = "sort", required = false) String sort){
+        if ("name".equals(sort)) {
+            return supplierService.findAllSortedByName();
         }
-
-        return null;
+        return supplierService.findAll();
     }
 
-    private String readBody(HttpServletRequest request) throws Exception {
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader reader = request.getReader()) {
-            String line;
-            while ((line = reader.readLine()) != null) sb.append(line);
-        }
-        return sb.toString();
+    @GetMapping("/{id}")
+    public ResponseEntity<Supplier> getSupplierById(@PathVariable Long id){
+        Optional<Supplier> supplier = supplierService.findById(id);
+        return supplier.map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
+    @PostMapping
+    public ResponseEntity<Supplier> createSupplier(@Valid @RequestBody Supplier supplier){
+        try {
+            Supplier saved = supplierService.save(supplier);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Supplier> updateSupplier(@PathVariable Long id, @Valid @RequestBody Supplier supplier){
+        try {
+            Supplier updated = supplierService.update(id, supplier);
+            return ResponseEntity.ok(updated);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteSupplier(@PathVariable Long id){
+        supplierService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

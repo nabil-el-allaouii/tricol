@@ -1,17 +1,14 @@
 package org.tricol.repository;
 
-
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 import org.tricol.model.Supplier;
 
 import java.util.List;
-import java.util.Optional;
 
-public interface SupplierRepository{
-    List<Supplier> findAll();
-    Supplier findById(Long id);
-    void save(Supplier supplier);
-    void update(Supplier supplier);
-    void delete(Long id);
-    long count();
-    void test();
+@Repository
+public interface SupplierRepository extends JpaRepository<Supplier, Long> {
+    List<Supplier> findAllByOrderByCompanyNameAsc();
+    List<Supplier> findAll(Sort sort);
 }

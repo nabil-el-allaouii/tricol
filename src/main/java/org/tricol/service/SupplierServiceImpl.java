@@ -1,18 +1,20 @@
 package org.tricol.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.tricol.model.Supplier;
 import org.tricol.repository.SupplierRepository;
 
 import java.util.List;
+import java.util.Optional;
 
+@Service
 public class SupplierServiceImpl implements SupplierService{
 
 
+    @Autowired
     private SupplierRepository supplierRepository;
-
-    public SupplierServiceImpl(SupplierRepository supplierRepository){
-        this.supplierRepository = supplierRepository;
-    }
 
     @Override
     public List<Supplier> findAll() {
@@ -20,38 +22,43 @@ public class SupplierServiceImpl implements SupplierService{
     }
 
     @Override
-    public Supplier findById(Long id) {
+    public List<Supplier> findAllSortedByName() {
+        return supplierRepository.findAllByOrderByCompanyNameAsc();
+    }
+
+    @Override
+    public Optional<Supplier> findById(Long id) {
         return supplierRepository.findById(id);
     }
 
     @Override
-    public void save(Supplier supplier) {
-        supplierRepository.save(supplier);
-    }
-
-    @Override
-    public void update(Long id, Supplier supplier) {
-        Supplier existing = supplierRepository.findById(id);
-        if (existing != null) {
-            supplier.setId(id);
-            supplierRepository.update(supplier);
+    @Transactional
+    public Supplier save(Supplier supplier) {
+        if (supplier.getCompanyName() == null || supplier.getEmail() == null || supplier.getIce() == null) {
+            throw new IllegalArgumentException("Company name, email, and ICE are required");
         }
+        return supplierRepository.save(supplier);
     }
 
     @Override
+    @Transactional
+    public Supplier update(Long id, Supplier supplier) {
+        if (!supplierRepository.existsById(id)) {
+            throw new IllegalArgumentException("Supplier not found with id: " + id);
+        }
+        supplier.setId(id);
+        return supplierRepository.save(supplier);
+    }
+
+    @Override
+    @Transactional
     public void delete(Long id) {
-        supplierRepository.delete(id);
+        supplierRepository.deleteById(id);
     }
 
     @Override
     public long count(){
         return supplierRepository.count();
     }
-
-    @Override
-    public void testing(){
-        supplierRepository.test();
-    }
-
 
 }
